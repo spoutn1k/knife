@@ -174,6 +174,26 @@ pub fn PenIcon() -> Element {
     }
 }
 
+/// A box with an arrow leaving it, for share buttons shown as icons.
+#[component]
+pub fn ShareIcon() -> Element {
+    rsx! {
+        svg {
+            class: "icon",
+            "aria-hidden": "true",
+            view_box: "0 0 24 24",
+            fill: "none",
+            stroke: "currentColor",
+            stroke_width: "2",
+            stroke_linecap: "round",
+            stroke_linejoin: "round",
+            path { d: "M12 3v12" }
+            path { d: "m7 8 5-5 5 5" }
+            path { d: "M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" }
+        }
+    }
+}
+
 /// Two paths joining, for merge buttons shown as icons.
 #[component]
 pub fn MergeIcon() -> Element {

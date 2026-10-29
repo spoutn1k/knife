@@ -6,6 +6,7 @@ pub mod auth;
 mod error;
 pub mod members;
 mod routes;
+mod share;
 pub mod store;
 
 use accounts::Accounts;
@@ -29,13 +30,16 @@ pub struct Auth {
     pub accounts: Accounts,
 }
 
+/// The API under `/api`, and the public share links of recipes.
 pub fn app(auth: Auth, store: Store) -> Router {
     let auth = Arc::new(auth);
+    let store = Arc::new(store);
     api(
-        routes::router(Arc::new(store)),
+        routes::router(store.clone()),
         admin::router(auth.clone()),
         auth,
     )
+    .merge(share::router(store))
 }
 
 /// The recipe book, which only editors change, and member management, which

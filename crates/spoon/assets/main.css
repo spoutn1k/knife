@@ -104,13 +104,14 @@ button.menu-toggle .icon { width: 1.5rem; height: 1.5rem; display: block; }
 .recipe-header h1 { margin: 0; min-width: 0; }
 .recipe-header .byline { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; margin-top: 0.4rem; }
 .recipe-header .byline ul.diets { margin: 0; }
-/* The edit button shows its text, and a pen on phones. */
-.button.edit { display: inline-flex; align-items: center; flex: none; }
-.button.edit .icon { display: none; width: 1.1rem; height: 1.1rem; }
+.recipe-header .actions { display: flex; gap: 0.5rem; flex: none; }
+/* The share and edit buttons show their text, and an icon on phones. */
+.button.edit, .button.share { display: inline-flex; align-items: center; flex: none; }
+.button.edit .icon, .button.share .icon { display: none; width: 1.1rem; height: 1.1rem; }
 @media (max-width: 760px) {
-  .button.edit { padding: 0.4rem; }
-  .button.edit .icon { display: block; }
-  .button.edit span { display: none; }
+  .button.edit, .button.share { padding: 0.4rem; }
+  .button.edit .icon, .button.share .icon { display: block; }
+  .button.edit span, .button.share span { display: none; }
 }
 .columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 2rem; }
 /* Recipe page: ingredients take 32% of the width, directions the rest. */

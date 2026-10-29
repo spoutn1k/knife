@@ -15,10 +15,12 @@ serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 web-sys = { version = "0.3", features = [
-  "Document", "Element", "EventTarget", "HtmlElement", "KeyboardEvent", "Location", "Storage", "Window",
+  "Clipboard", "Document", "Element", "EventTarget", "HtmlElement", "KeyboardEvent", "Location", "Navigator",
+  "ShareData", "Storage", "Window",
 ] }
 gloo-timers = { version = "0.3", features = ["futures"] }
 js-sys = "0.3"
 wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
 nucleo-matcher = "0.3.1"
 unicode-segmentation = "1.13.3"

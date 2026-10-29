@@ -2,7 +2,7 @@
 
 project := env("PROJECT", "knife-c51d5")
 
-# Must match the "region" of the /api/** rewrite in firebase.json.
+# Must match the "region" of the knife-server rewrites in firebase.json.
 
 region := env("REGION", "europe-west1")
 service := "knife-server"

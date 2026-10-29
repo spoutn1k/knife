@@ -5,13 +5,16 @@
 //! it are listed last.
 
 use crate::api::{Api, use_api, use_editor};
-use crate::components::{Diets, ErrorBanner, Loading, Markdown, PenIcon, tint};
+use crate::components::{Diets, ErrorBanner, Loading, Markdown, PenIcon, ShareIcon, tint};
 use crate::views::edit_recipe::OPENED_FROM;
 use crate::views::recipes::RecipeLinks;
 use crate::{DietSet, Error, LabelSet, Route};
 use dioxus::prelude::*;
 use knife_core::{IngredientId, Label, Recipe, RecipeId, Requirement, Summary, simplify};
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::time::Duration;
+use wasm_bindgen::JsValue;
+use wasm_bindgen_futures::JsFuture;
 
 #[component]
 pub fn RecipePage(id: String) -> Element {
@@ -35,6 +38,63 @@ pub fn RecipePage(id: String) -> Element {
                 used_in: details.used_in.clone(),
             }
         },
+    }
+}
+
+/// How long the share button says the link was copied.
+const COPIED_FOR: Duration = Duration::from_secs(2);
+
+/// Shares the recipe's share link, which chat apps preview (see
+/// knife-server's `share` module): through the device's share sheet when
+/// there is one, by copying it otherwise.
+#[component]
+fn ShareButton(id: RecipeId, name: String) -> Element {
+    let mut label = use_signal(|| "Share");
+    let onclick = move |_| {
+        let (id, name) = (id.clone(), name.clone());
+        spawn(async move {
+            match share(&id, &name).await {
+                Ok(Shared::Sheet) => return,
+                Ok(Shared::Copied) => label.set("Link copied"),
+                Err(_) => label.set("Couldn't copy"),
+            }
+            gloo_timers::future::sleep(COPIED_FOR).await;
+            label.set("Share");
+        });
+    };
+    rsx! {
+        button {
+            class: "button secondary share",
+            r#type: "button",
+            onclick,
+            title: "Share",
+            "aria-label": "Share",
+            ShareIcon {}
+            span { "{label}" }
+        }
+    }
+}
+
+enum Shared {
+    Sheet,
+    Copied,
+}
+
+async fn share(id: &RecipeId, name: &str) -> Result<Shared, JsValue> {
+    let window = web_sys::window().ok_or("no window")?;
+    let url = format!("{}/r/{id}", window.location().origin()?);
+    let navigator = window.navigator();
+    if js_sys::Reflect::has(&navigator, &"share".into())? {
+        let data = web_sys::ShareData::new();
+        data.set_title(name);
+        data.set_url(&url);
+        // Rejected when the share sheet is closed without sharing, which
+        // needs no message.
+        let _ = JsFuture::from(navigator.share_with_data(&data)).await;
+        Ok(Shared::Sheet)
+    } else {
+        JsFuture::from(navigator.clipboard().write_text(&url)).await?;
+        Ok(Shared::Copied)
     }
 }
 
@@ -93,7 +153,11 @@ pub(super) fn sorted_tags<'a>(
         .into_iter()
         .map(|tag| {
             let label = labels.get(tag);
-            (tag, label.map_or(tag, |l| &l.name), label.map_or(0, |l| l.recipe_count))
+            (
+                tag,
+                label.map_or(tag, |l| &l.name),
+                label.map_or(0, |l| l.recipe_count),
+            )
         })
         .collect();
     tags.sort_by_key(|&(_, name, count)| (std::cmp::Reverse(count), simplify(name)));
@@ -135,18 +199,21 @@ fn RecipeView(recipe: Recipe, requisites: Vec<Recipe>, used_in: Vec<Summary<Reci
                 }
                 div { class: "name",
                     h1 { "{recipe.name}" }
-                    if editor {
-                        Link {
-                            class: "button secondary edit",
-                            to: Route::EditRecipe { id: recipe.id.0.clone() },
-                            onclick: {
-                                let id = recipe.id.clone();
-                                move |_| *OPENED_FROM.write() = Some(id.clone())
-                            },
-                            title: "Edit",
-                            "aria-label": "Edit",
-                            PenIcon {}
-                            span { "Edit" }
+                    div { class: "actions",
+                        ShareButton { id: recipe.id.clone(), name: recipe.name.clone() }
+                        if editor {
+                            Link {
+                                class: "button secondary edit",
+                                to: Route::EditRecipe { id: recipe.id.0.clone() },
+                                onclick: {
+                                    let id = recipe.id.clone();
+                                    move |_| *OPENED_FROM.write() = Some(id.clone())
+                                },
+                                title: "Edit",
+                                "aria-label": "Edit",
+                                PenIcon {}
+                                span { "Edit" }
+                            }
                         }
                     }
                 }
